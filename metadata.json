@@ -1,0 +1,6 @@
+{
+  "name": "Power Meal - حاسبة السعرات والماكروز الرياضية",
+  "description": "تطبيق Power Meal احترافي لحساب السعرات والماكروز وتوزيع الوجبات ومتابعة التغذية الرياضية",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

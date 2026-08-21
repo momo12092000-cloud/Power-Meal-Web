@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Power Meal</string>
+    <string name="tagline">حاسبة السعرات والماكروز الرياضية</string>
+    <string name="home">الرئيسية</string>
+    <string name="meals">توزيع الوجبات</string>
+    <string name="food_db">قاعدة الأطعمة</string>
+    <string name="activities">الأنشطة الرياضية</string>
+    <string name="progress">متابعة التقدم</string>
+    <string name="profile">الملف الشخصي</string>
+    <string name="cutting">تنشيف (خسارة دهون)</string>
+    <string name="normal">ثبات ومحافظة</string>
+    <string name="bulking">تضخيم (بناء عضل)</string>
+    <string name="calories">السعرات</string>
+    <string name="protein">البروتين</string>
+    <string name="carbs">الكربوهيدرات</string>
+    <string name="fat">الدهون الصحية</string>
+    <string name="water">الاحتياج اليومي للماء</string>
+    <string name="hydration_exercise">ترطيب أثناء التمرين</string>
+    <string name="meal_pre_workout">وجبة قبل التمرين</string>
+    <string name="meal_post_workout">وجبة بعد التمرين</string>
+    <string name="meal_3">الوجبة الثالثة</string>
+    <string name="meal_4">الوجبة الرابعة</string>
+    <string name="meal_5">الوجبة الخامسة</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Power Meal</string>
+    <string name="tagline">Sports Nutrition &amp; Macro Calculator</string>
+    <string name="home">Home</string>
+    <string name="meals">Meals</string>
+    <string name="food_db">Foods</string>
+    <string name="activities">Activities</string>
+    <string name="progress">Progress</string>
+    <string name="profile">Profile</string>
+    <string name="cutting">Cutting (Fat Loss)</string>
+    <string name="normal">Maintenance</string>
+    <string name="bulking">Bulking (Muscle Gain)</string>
+    <string name="calories">Calories</string>
+    <string name="protein">Protein</string>
+    <string name="carbs">Carbs</string>
+    <string name="fat">Fat</string>
+    <string name="water">Water</string>
+    <string name="hydration_exercise">Workout Hydration</string>
+</resources>

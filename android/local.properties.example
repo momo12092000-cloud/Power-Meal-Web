@@ -1,0 +1,8 @@
+## Power Meal Android - Supabase Production Configuration
+# Copy this file to local.properties or set environment variables in your CI/CD environment.
+
+# Supabase Project URL (e.g. https://xyzcompany.supabase.co)
+SUPABASE_URL=https://your-supabase-project.supabase.co
+
+# Supabase Anonymous Public Key (from Supabase Settings > API)
+SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
