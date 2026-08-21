@@ -10,8 +10,38 @@ export function calculateNutrition(
   activitiesList?: SportsActivity[] | ActivityItem[],
   selectedActivityOverride?: SportsActivity | ActivityItem
 ): CalculationResult {
-  const { gender, weightKg, bodyFatPercentage, activityId, goalMode } = profile;
-
+const {
+  gender,
+  weightKg,
+  bodyFatPercentage,
+  activityId,
+  goalMode,
+  goalAdjustment,
+} = profile;
+if (
+  weightKg === '' ||
+  bodyFatPercentage === '' ||
+  Number(weightKg) <= 0 ||
+  Number(bodyFatPercentage) <= 0
+) {
+  return {
+    lbmKg: 0,
+    genderAdj: gender === 'female' ? 0.90 : 1.00,
+    actFactor: 0,
+    proteinFactor: 0,
+    amrCalories: 0,
+    targetCalories: 0,
+    proteinGrams: 0,
+    proteinCalories: 0,
+    carbGrams: 0,
+    carbCalories: 0,
+    fatGrams: 0,
+    fatCalories: 0,
+    waterMl: 0,
+    hydrationExerciseMl: 0,
+    mealTargets: [],
+  };
+}
   // 0. Resolve activity parameters from Dynamic Database / Override / Default Database
   let actFactor = 1.725;
   let proteinFactor = 2.0;
@@ -53,13 +83,16 @@ export function calculateNutrition(
   // 2. AMR = LBM * 24 * GenderAdj * ActFactor
   const amrCalories = Math.round(lbmKg * 24 * genderAdj * actFactor);
 
-  // 3. Daily Target Calories
-  let targetCalories = amrCalories;
-  if (goalMode === 'cutting') {
-    targetCalories = Math.max(1200, amrCalories - 500);
-  } else if (goalMode === 'bulking') {
-    targetCalories = amrCalories + 300;
-  }
+ // 3. Daily Target Calories
+// Cutting: AMR - 500 or AMR - 1000
+// Normal: AMR
+// Bulking: AMR + 500 or AMR + 1000
+const adjustment =
+  goalMode === 'normal'
+    ? 0
+    : goalAdjustment ?? (goalMode === 'cutting' ? -500 : 500);
+
+const targetCalories = Math.max(1200, amrCalories + adjustment);
 
   // 4. Protein Calculation = LBM * ProteinFactor
   const proteinGrams = Math.round(lbmKg * proteinFactor);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { UserProfile, Gender, GoalMode, SportsActivity } from '../types';
+import { UserProfile, Gender, GoalMode, GoalAdjustment, SportsActivity } from '../types';
 import { DEFAULT_SPORTS_ACTIVITIES } from '../data/activityDatabase';
 import { ActivityRepositoryService } from '../services/activityRepository';
 import { Scale, Percent, Activity, Check, Search, UserCheck, Flame, Dumbbell } from 'lucide-react';
@@ -19,16 +19,23 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({
   isInitialSetup = false,
   activitiesList: propActivities,
 }) => {
-  const [name, setName] = useState(currentProfile.name || 'الرياضي');
-  const [weightKg, setWeightKg] = useState<number | ''>(currentProfile.weightKg || 82);
-  const [bodyFatPercentage, setBodyFatPercentage] = useState<number | ''>(
-    currentProfile.bodyFatPercentage || 18
-  );
+ const [name, setName] = useState(currentProfile.name || '');
+const [weightKg, setWeightKg] = useState<number | ''>(
+  currentProfile.weightKg || ''
+);
+const [bodyFatPercentage, setBodyFatPercentage] = useState<number | ''>(
+  currentProfile.bodyFatPercentage || ''
+);
   const [gender, setGender] = useState<Gender>(currentProfile.gender || 'male');
   const [activityId, setActivityId] = useState<string>(
     currentProfile.activityId || 'activity_bodybuilding'
   );
   const [goalMode, setGoalMode] = useState<GoalMode>(currentProfile.goalMode || 'cutting');
+  const [goalAdjustment, setGoalAdjustment] = useState<GoalAdjustment>(
+  currentProfile.goalAdjustment ?? -500
+);
+const showGoalAdjustment =
+  goalMode === 'cutting' || goalMode === 'bulking';
   const [activitySearch, setActivitySearch] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [loadedActivities, setLoadedActivities] = useState<SportsActivity[]>(
@@ -85,16 +92,16 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({
       setErrorMsg('يرجى اختيار النشاط الرياضي');
       return;
     }
-
-    onSave({
-      name: name.trim() || 'الرياضي',
-      weightKg: Number(weightKg),
-      bodyFatPercentage: Number(bodyFatPercentage),
-      gender,
-      activityId,
-      goalMode,
-      isOnboarded: true,
-    });
+onSave({
+  name: name.trim(),
+  weightKg: Number(weightKg),
+  bodyFatPercentage: Number(bodyFatPercentage),
+  gender,
+  activityId,
+  goalMode,
+  goalAdjustment,
+  isOnboarded: true,
+});
   };
 
   return (
@@ -261,7 +268,81 @@ export const ProfileSetupModal: React.FC<ProfileSetupModalProps> = ({
               </button>
             </div>
           </div>
+{showGoalAdjustment && (
+  <div className="mt-3">
+    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+      تعديل السعرات عن AMR
+    </label>
 
+    <div className="grid grid-cols-2 gap-2">
+      {goalMode === 'cutting' ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setGoalAdjustment(-500)}
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
+              goalAdjustment === -500
+                ? 'bg-[#84CC16] text-[#0B132B] border-[#84CC16] shadow-md'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            AMR - 500 kcal
+            {goalAdjustment === -500 && (
+              <Check className="inline-block w-3.5 h-3.5 mr-1" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setGoalAdjustment(-1000)}
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
+              goalAdjustment === -1000
+                ? 'bg-[#84CC16] text-[#0B132B] border-[#84CC16] shadow-md'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            AMR - 1000 kcal
+            {goalAdjustment === -1000 && (
+              <Check className="inline-block w-3.5 h-3.5 mr-1" />
+            )}
+          </button>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setGoalAdjustment(500)}
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
+              goalAdjustment === 500
+                ? 'bg-[#84CC16] text-[#0B132B] border-[#84CC16] shadow-md'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            AMR + 500 kcal
+            {goalAdjustment === 500 && (
+              <Check className="inline-block w-3.5 h-3.5 mr-1" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setGoalAdjustment(1000)}
+            className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all ${
+              goalAdjustment === 1000
+                ? 'bg-[#84CC16] text-[#0B132B] border-[#84CC16] shadow-md'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            AMR + 1000 kcal
+            {goalAdjustment === 1000 && (
+              <Check className="inline-block w-3.5 h-3.5 mr-1" />
+            )}
+          </button>
+        </>
+      )}
+    </div>
+  </div>
+)}
           {/* Activity / Sport Selection */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">

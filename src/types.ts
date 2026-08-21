@@ -1,6 +1,7 @@
 export type Gender = 'male' | 'female';
 export type GoalMode = 'cutting' | 'normal' | 'bulking';
 
+export type GoalAdjustment = -1000 | -500 | 0 | 500 | 1000;
 export interface UserProfile {
   name: string;
   gender: Gender;
@@ -8,6 +9,7 @@ export interface UserProfile {
   bodyFatPercentage: number;
   activityId: string;
   goalMode: GoalMode;
+  goalAdjustment: GoalAdjustment;
   isOnboarded: boolean;
 }
 

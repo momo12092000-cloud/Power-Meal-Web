@@ -34,18 +34,20 @@ import { AdminLoginModal } from './components/AdminLoginModal';
 import { Database, Dumbbell } from 'lucide-react';
 
 const DEFAULT_PROFILE: UserProfile = {
-  name: 'الرياضي',
+  name: '',
   gender: 'male',
-  weightKg: 82,
-  bodyFatPercentage: 18,
-  activityId: 'activity_bodybuilding',
+  weightKg: 0,
+  bodyFatPercentage: 0,
+  activityId: '',
   goalMode: 'cutting',
+  goalAdjustment: -500,
   isOnboarded: false,
 };
 
 export default function App() {
   // Active User Session & Auth Modal
   const [currentUser, setCurrentUser] = useState<UserSession>(AuthService.getCurrentUser());
+  const isUserAuthenticated = !!currentUser?.email;
   const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
 
   // Admin Mode State
@@ -161,13 +163,19 @@ export default function App() {
   const calculation = calculateNutrition(profile, activitiesList);
 
   // Handlers
-  const handleFinishSplash = () => {
-    localStorage.setItem('suaratuk_splash_seen_v1', 'true');
-    setShowSplash(false);
-    if (!profile.isOnboarded) {
-      setShowOnboarding(true);
-    }
-  };
+ const handleFinishSplash = () => {
+  localStorage.setItem('suaratuk_splash_seen_v1', 'true');
+  setShowSplash(false);
+
+  if (!isUserAuthenticated) {
+    setShowAuthModal(true);
+    return;
+  }
+
+  if (!profile.isOnboarded) {
+    setShowOnboarding(true);
+  }
+};
 
   const handleFinishOnboarding = () => {
     setShowOnboarding(false);
