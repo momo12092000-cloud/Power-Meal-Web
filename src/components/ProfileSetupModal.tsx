@@ -30,12 +30,11 @@ const [bodyFatPercentage, setBodyFatPercentage] = useState<number | ''>(
   const [activityId, setActivityId] = useState<string>(
     currentProfile.activityId || 'activity_bodybuilding'
   );
-  const [goalMode, setGoalMode] = useState<GoalMode>(currentProfile.goalMode || 'cutting');
-  const [goalAdjustment, setGoalAdjustment] = useState<GoalAdjustment>(
+const [goalMode, setGoalMode] = useState<GoalMode>(currentProfile.goalMode || 'deficit');  const [goalAdjustment, setGoalAdjustment] = useState<GoalAdjustment>(
   currentProfile.goalAdjustment ?? -500
 );
 const showGoalAdjustment =
-  goalMode === 'cutting' || goalMode === 'bulking';
+  goalMode === 'deficit' || goalMode === 'bulking';
   const [activitySearch, setActivitySearch] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [loadedActivities, setLoadedActivities] = useState<SportsActivity[]>(
@@ -222,20 +221,22 @@ onSave({
             <label className="block text-xs font-bold text-slate-700 mb-1.5">الهدف الرياضي (النظام)</label>
             <div className="grid grid-cols-3 gap-2">
               <button
-                type="button"
-                onClick={() => setGoalMode('cutting')}
-                className={`p-2.5 rounded-xl text-center border text-xs font-bold transition-all ${
-                  goalMode === 'cutting'
-                    ? 'bg-[#0B132B] text-white border-[#0B132B] shadow-md'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <div className="flex items-center justify-center gap-1 mb-0.5">
-                  <Flame className="w-3.5 h-3.5 text-[#84CC16]" />
-                  <span>تنشيف (Cutting)</span>
-                </div>
-                <span className="text-[10px] text-slate-300 block font-normal">AMR - 500 kcal</span>
-              </button>
+  type="button"
+  onClick={() => setGoalMode('deficit')}
+  className={`p-2.5 rounded-xl text-center border text-xs font-bold transition-all ${
+    goalMode === 'deficit'
+      ? 'bg-[#0B132B] text-white border-[#0B132B] shadow-md'
+      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+  }`}
+>
+  <div className="flex items-center justify-center gap-1 mb-0.5">
+    <Flame className="w-3.5 h-3.5 text-[#84CC16]" />
+    <span>عجز سعرات (Deficit)</span>
+  </div>
+  <span className="text-[10px] text-slate-300 block font-normal">
+    AMR - 500 / 1000 kcal
+  </span>
+</button>
 
               <button
                 type="button"
@@ -275,7 +276,7 @@ onSave({
     </label>
 
     <div className="grid grid-cols-2 gap-2">
-      {goalMode === 'cutting' ? (
+      {goalMode === 'deficit' ? (
         <>
           <button
             type="button"

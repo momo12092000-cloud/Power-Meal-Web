@@ -1,12 +1,12 @@
 export type Gender = 'male' | 'female';
-export type GoalMode = 'cutting' | 'normal' | 'bulking';
+export type GoalMode = 'deficit' | 'normal' | 'bulking';
 
 export type GoalAdjustment = -1000 | -500 | 0 | 500 | 1000;
 export interface UserProfile {
   name: string;
   gender: Gender;
-  weightKg: number;
-  bodyFatPercentage: number;
+  weightKg: number | '';
+  bodyFatPercentage: number | '';
   activityId: string;
   goalMode: GoalMode;
   goalAdjustment: GoalAdjustment;
@@ -20,6 +20,7 @@ export interface SportsActivity {
   proteinFactor: number;
   isActive: boolean;
   sortOrder: number;
+  usesFullBodyFatFormula?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

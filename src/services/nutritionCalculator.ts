@@ -71,17 +71,49 @@ if (
     proteinFactor = Number(found.proteinFactor);
   }
 
-  // Gender adjustments
+   // Gender adjustments
   const genderAdj = gender === 'female' ? 0.90 : 1.00;
 
-  // 1. Lean Body Mass (LBM) = Weight - (Weight * (Fat% - ReferenceFat%))
-  // Male reference fat = 18%, Female reference fat = 23%
-  const baseFatPercentage = gender === 'female' ? 23 : 18;
-  const fatDifferencePercent = bodyFatPercentage - baseFatPercentage;
-  const lbmKg = Math.max(10, weightKg - (weightKg * (fatDifferencePercent / 100)));
+  // 1. Resolve the selected activity.
+  // "تنشيف" كاسم نشاط مستقل عن "تنشيف" كهدف سعرات.
+  const selectedActivity =
+    selectedActivityOverride ||
+    activitiesList?.find((a) => a.id === activityId) ||
+    DEFAULT_SPORTS_ACTIVITIES.find((a) => a.id === activityId) ||
+    DEFAULT_SPORTS_ACTIVITIES[0];
 
-  // 2. AMR = LBM * 24 * GenderAdj * ActFactor
-  const amrCalories = Math.round(lbmKg * 24 * genderAdj * actFactor);
+  // 2. Special LBM formula ONLY when the selected activity
+  // contains the Arabic word "تنشيف".
+  const activityNameAr = selectedActivity?.nameAr?.trim() || '';
+
+const isActivityCutting =
+  activityNameAr === 'تنشيف' ||
+  activityNameAr === 'التنشيف';
+
+  // Male reference fat = 18%
+  // Female reference fat = 23%
+  const baseFatPercentage = gender === 'female' ? 23 : 18;
+
+  // Activity "تنشيف":
+  // LBM = Weight - (Weight × Full Body Fat%)
+  //
+  // Any other activity:
+  // LBM = Weight - (Weight × (Fat% - ReferenceFat%))
+  const lbmKg = isActivityCutting
+    ? Math.max(
+        10,
+        weightKg - (weightKg * (bodyFatPercentage / 100))
+      )
+    : Math.max(
+        10,
+        weightKg -
+          (weightKg * ((bodyFatPercentage - baseFatPercentage) / 100))
+      );
+
+  // 3. AMR = LBM × 24 × GenderAdj × ActivityFactor
+  const amrCalories = Math.round(
+    lbmKg * 24 * genderAdj * actFactor
+  );
 
  // 3. Daily Target Calories
 // Cutting: AMR - 500 or AMR - 1000
@@ -90,7 +122,7 @@ if (
 const adjustment =
   goalMode === 'normal'
     ? 0
-    : goalAdjustment ?? (goalMode === 'cutting' ? -500 : 500);
+    : goalAdjustment ?? (goalMode === 'deficit' ? -500 : 500);
 
 const targetCalories = Math.max(1200, amrCalories + adjustment);
 
@@ -99,7 +131,7 @@ const targetCalories = Math.max(1200, amrCalories + adjustment);
   const proteinCalories = proteinGrams * 4;
 
   // 5. Fat Calculation (10% for cutting, 30% for normal/bulking)
-  const fatRatio = goalMode === 'cutting' ? 0.10 : 0.30;
+  const fatRatio = isActivityCutting ? 0.10 : 0.30;
   const fatCalories = Math.round(targetCalories * fatRatio);
   const fatGrams = Math.round(fatCalories / 9);
 
@@ -112,44 +144,55 @@ const targetCalories = Math.max(1200, amrCalories + adjustment);
   const waterMl = Math.round(weightKg * 40);
   const hydrationExerciseMl = 750;
 
-  // 8. 5-Meal Macronutrient Distribution
-  const isCutting = goalMode === 'cutting';
+// 8. 5-Meal Macronutrient Distribution
+// IMPORTANT:
+// Meal distribution depends ONLY on the selected activity.
+// The "deficit" goal must NEVER trigger the special cutting distribution.
 
-  const mealNames = [
-    { id: 1, nameAr: 'وجبة قبل التمرين', shortNameAr: 'قبل التمرين' },
-    { id: 2, nameAr: 'وجبة بعد التمرين', shortNameAr: 'بعد التمرين' },
-    { id: 3, nameAr: 'الوجبة الثالثة', shortNameAr: 'الوجبة 3' },
-    { id: 4, nameAr: 'الوجبة الرابعة', shortNameAr: 'الوجبة 4' },
-    { id: 5, nameAr: 'الوجبة الخامسة', shortNameAr: 'الوجبة 5' },
-  ];
+const mealNames = [
+  { id: 1, nameAr: 'وجبة قبل التمرين', shortNameAr: 'قبل التمرين' },
+  { id: 2, nameAr: 'وجبة بعد التمرين', shortNameAr: 'بعد التمرين' },
+  { id: 3, nameAr: 'الوجبة الثالثة', shortNameAr: 'الوجبة 3' },
+  { id: 4, nameAr: 'الوجبة الرابعة', shortNameAr: 'الوجبة 4' },
+  { id: 5, nameAr: 'الوجبة الخامسة', shortNameAr: 'الوجبة 5' },
+];
 
-  // Distribution Ratios [Pre, Post, M3, M4, M5]
-  const carbRatios = isCutting
-    ? [0.35, 0.35, 0.10, 0.10, 0.10]
-    : [0.30, 0.20, 0.15, 0.20, 0.15];
+// Special meal distribution ONLY when the selected ACTIVITY is "التنشيف"
+const useCuttingMealDistribution = isActivityCutting;
 
-  const proteinRatios = isCutting
-    ? [0.20, 0.20, 0.20, 0.20, 0.20]
-    : [0.20, 0.30, 0.15, 0.20, 0.15];
+// Normal distribution:
+// deficit + normal + bulking = all use this distribution
+const carbRatios = useCuttingMealDistribution
+  ? [0.35, 0.35, 0.10, 0.10, 0.10]
+  : [0.30, 0.20, 0.15, 0.20, 0.15];
 
-  const fatRatios = [0.10, 0.10, 0.25, 0.30, 0.25];
+const proteinRatios = useCuttingMealDistribution
+  ? [0.20, 0.20, 0.20, 0.20, 0.20]
+  : [0.20, 0.30, 0.15, 0.20, 0.15];
 
-  const mealTargets: MealTarget[] = mealNames.map((m, idx) => {
-    const pGrams = Math.round(proteinGrams * proteinRatios[idx]);
-    const cGrams = Math.round(carbGrams * carbRatios[idx]);
-    const fGrams = Math.round(fatGrams * fatRatios[idx]);
-    const calTarget = Math.round((pGrams * 4) + (cGrams * 4) + (fGrams * 9));
+const fatRatios = [0.10, 0.10, 0.25, 0.30, 0.25];
 
-    return {
-      id: m.id,
-      nameAr: m.nameAr,
-      shortNameAr: m.shortNameAr,
-      calorieTarget: calTarget,
-      proteinTarget: pGrams,
-      carbTarget: cGrams,
-      fatTarget: fGrams,
-    };
-  });
+const mealTargets: MealTarget[] = mealNames.map((m, idx) => {
+  const pGrams = Math.round(proteinGrams * proteinRatios[idx]);
+  const cGrams = Math.round(carbGrams * carbRatios[idx]);
+  const fGrams = Math.round(fatGrams * fatRatios[idx]);
+
+  const calTarget = Math.round(
+    (pGrams * 4) +
+    (cGrams * 4) +
+    (fGrams * 9)
+  );
+
+  return {
+    id: m.id,
+    nameAr: m.nameAr,
+    shortNameAr: m.shortNameAr,
+    calorieTarget: calTarget,
+    proteinTarget: pGrams,
+    carbTarget: cGrams,
+    fatTarget: fGrams,
+  };
+});
 
   return {
     lbmKg: Number(lbmKg.toFixed(1)),
