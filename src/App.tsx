@@ -13,6 +13,7 @@ import { calculateNutrition } from './services/nutritionCalculator';
 import { AuthService, UserSession } from './services/authService';
 import { SyncEngineService } from './services/syncEngine';
 import { UserRepositoryService } from './services/userRepository';
+import { Analytics } from '@vercel/analytics/react';
 
 // Components
 import { Header } from './components/Header';
@@ -496,6 +497,7 @@ export default function App() {
           onClose={() => setSelectedFoodForAdd(null)}
         />
       )}
+      <Analytics />
     </div>
   );
 }
