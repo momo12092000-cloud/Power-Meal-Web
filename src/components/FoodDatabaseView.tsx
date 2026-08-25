@@ -14,6 +14,7 @@ interface FoodDatabaseViewProps {
   onReloadFoods: () => void;
   onToggleFavorite: (foodId: string) => void;
   onSelectFoodToAdd: (food: FoodItem) => void;
+  userId: string;
   isAdmin?: boolean;
   setIsAdmin?: (val: boolean) => void;
   onOpenAdminModal?: () => void;
@@ -24,6 +25,7 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
   onReloadFoods,
   onToggleFavorite,
   onSelectFoodToAdd,
+  userId,
   isAdmin: propsIsAdmin,
   setIsAdmin: propsSetIsAdmin,
   onOpenAdminModal: propsOnOpenAdminModal,
@@ -39,9 +41,15 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
 
   const isAdmin = propsIsAdmin !== undefined ? propsIsAdmin : internalIsAdmin;
   const setIsAdmin = propsSetIsAdmin || setInternalIsAdmin;
-  const isAdminModalOpen = internalAdminModalOpen;
-  const setIsAdminModalOpen = propsOnOpenAdminModal || setInternalAdminModalOpen;
+ const isAdminModalOpen = internalAdminModalOpen;
 
+const openAdminModal = () => {
+  if (propsOnOpenAdminModal) {
+    propsOnOpenAdminModal();
+  } else {
+    setInternalAdminModalOpen(true);
+  }
+};
   // Modals
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState<boolean>(false);
   const [editingFood, setEditingFood] = useState<FoodItem | null>(null);
@@ -50,7 +58,13 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
   // Filtered Foods
   const filteredFoods = foodsList.filter((food) => {
     // Active status check (non-admins only see active foods)
-    if (!isAdmin && food.isActive === false) return false;
+if (
+  !isAdmin &&
+  food.isActive === false &&
+  !(food.createdBy === userId && !food.isOfficial)
+) {
+  return false;
+}
     if (isAdmin && statusFilter === 'active' && food.isActive === false) return false;
     if (isAdmin && statusFilter === 'disabled' && food.isActive !== false) return false;
 
@@ -74,33 +88,41 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
     return true;
   });
 
-  const handleSaveFood = async (foodData: Omit<FoodItem, 'id'>, isOfficial: boolean) => {
-    const effectiveOfficial = isAdmin || isOfficial;
-    const sanitizedData = {
-      ...foodData,
-      isOfficial: effectiveOfficial,
-      isVerified: effectiveOfficial ? true : Boolean(foodData.isVerified),
-      createdBy: effectiveOfficial ? 'system_admin' : foodData.createdBy,
-    };
-
-    if (editingFood) {
-      await FoodRepositoryService.updateFood(editingFood.id, sanitizedData);
-    } else {
-      await FoodRepositoryService.addFood(
-        sanitizedData,
-        effectiveOfficial,
-        effectiveOfficial ? 'system_admin' : undefined
-      );
-    }
-    onReloadFoods();
-  };
+  
 
   const handleToggleActive = async (food: FoodItem) => {
     const newStatus = food.isActive === false ? true : false;
     await FoodRepositoryService.toggleActiveStatus(food.id, newStatus);
     onReloadFoods();
   };
+const handleSaveFood = async (
+  foodData: Omit<FoodItem, 'id'>,
+  isOfficial: boolean
+) => {
+  const effectiveOfficial = isAdmin && isOfficial;
 
+  const sanitizedData = {
+    ...foodData,
+    isOfficial: effectiveOfficial,
+    isVerified: effectiveOfficial,
+    createdBy: effectiveOfficial ? 'system_admin' : userId,
+  };
+
+  if (editingFood) {
+    await FoodRepositoryService.updateFood(
+      editingFood.id,
+      sanitizedData
+    );
+  } else {
+    await FoodRepositoryService.addFood(
+      sanitizedData,
+      effectiveOfficial,
+      effectiveOfficial ? 'system_admin' : userId
+    );
+  }
+
+  onReloadFoods();
+};
   const handleDelete = async (food: FoodItem) => {
     if (window.confirm(`هل أنت تأكد من حذف "${food.nameAr}" من قاعدة البيانات؟`)) {
       await FoodRepositoryService.deleteFood(food.id);
@@ -149,40 +171,47 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons Toolbar - Only shown when Admin is active */}
-        {isAdmin && (
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
-            <button
-              onClick={() => {
-                setEditingFood(null);
-                setIsAddEditModalOpen(true);
-              }}
-              className="bg-[#84CC16] hover:bg-[#84CC16]/90 text-[#0B132B] font-extrabold text-xs px-3.5 py-2 rounded-xl transition-all shadow-md flex items-center gap-1.5 active:scale-95"
-            >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              <span>إضافة طعام معتمد جديد</span>
-            </button>
+    {/* Action Buttons Toolbar */}
+<div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
 
-            <button
-              onClick={() => setIsCsvModalOpen(true)}
-              className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5"
-            >
-              <Upload className="w-3.5 h-3.5 text-[#84CC16]" />
-              <span>استيراد CSV</span>
-            </button>
+  {/* متاح لكل المستخدمين */}
+  <button
+    onClick={() => {
+      setEditingFood(null);
+      setIsAddEditModalOpen(true);
+    }}
+    className="bg-[#84CC16] hover:bg-[#84CC16]/90 text-[#0B132B] font-extrabold text-xs px-3.5 py-2 rounded-xl transition-all shadow-md flex items-center gap-1.5 active:scale-95"
+  >
+    <Plus className="w-4 h-4 stroke-[3]" />
+    <span>إضافة طعام خاص بي</span>
+  </button>
 
-            <button
-              onClick={handleExportCSV}
-              className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 mr-auto"
-            >
-              <Download className="w-3.5 h-3.5 text-[#22D3EE]" />
-              <span>تصدير البيانات</span>
-            </button>
-          </div>
-        )}
-      </div>
+  {/* أدوات الأدمن فقط */}
+  {isAdmin && (
+    <>
+      <button
+        onClick={() => setIsCsvModalOpen(true)}
+        className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5"
+      >
+        <Upload className="w-3.5 h-3.5 text-[#84CC16]" />
+        <span>استيراد CSV</span>
+      </button>
 
-      {/* Main Filter Tabs (الكل، المعتمدة، أطعمتي، المفضلة) */}
+      <button
+        onClick={handleExportCSV}
+        className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-3 py-2 rounded-xl border border-slate-700 transition-all flex items-center gap-1.5 mr-auto"
+      >
+        <Download className="w-3.5 h-3.5 text-[#22D3EE]" />
+        <span>تصدير البيانات</span>
+      </button>
+    </>
+  )}
+
+</div>
+
+</div>
+
+{/* Main Filter Tabs (الكل، المعتمدة، أطعمتي، المفضلة) */}
       <div className="grid grid-cols-4 gap-1.5 bg-slate-200/80 p-1.5 rounded-2xl text-xs font-bold text-center">
         <button
           onClick={() => setTypeFilter('all')}
@@ -401,8 +430,8 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
                 )}
 
                 {/* Admin Management Toolbar */}
-                {isAdmin && (
-                  <div className="pt-1 flex items-center justify-between gap-1 border-t border-slate-100 text-xs">
+               {(isAdmin || (!food.isOfficial && food.createdBy === userId)) && (
+  <div className="pt-1 flex items-center justify-between gap-1 border-t border-slate-100 text-xs">
                     <button
                       onClick={() => {
                         setEditingFood(food);
@@ -437,13 +466,25 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
                 )}
 
                 {/* Main Action Button: Add to meal */}
-                <button
-                  onClick={() => onSelectFoodToAdd(food)}
-                  className="w-full bg-[#84CC16]/15 hover:bg-[#84CC16] hover:text-[#0B132B] text-[#16A085] font-extrabold text-xs py-2.5 rounded-xl transition-all active:scale-98 flex items-center justify-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                  <span>إضافة للوجبة الآن</span>
-                </button>
+               {food.isActive === false ? (
+  <button
+    type="button"
+    disabled
+    className="w-full bg-slate-100 text-slate-400 font-extrabold text-xs py-2.5 rounded-xl cursor-not-allowed flex items-center justify-center gap-1.5"
+  >
+    <Lock className="w-4 h-4" />
+    <span>الطعام معطّل</span>
+  </button>
+) : (
+  <button
+    type="button"
+    onClick={() => onSelectFoodToAdd(food)}
+    className="w-full bg-[#84CC16]/15 hover:bg-[#84CC16] hover:text-[#0B132B] text-[#16A085] font-extrabold text-xs py-2.5 rounded-xl transition-all active:scale-98 flex items-center justify-center gap-1.5"
+  >
+    <Plus className="w-4 h-4 stroke-[3]" />
+    <span>إضافة للوجبة الآن</span>
+  </button>
+)}
               </div>
             );
           })}
@@ -453,7 +494,7 @@ export const FoodDatabaseView: React.FC<FoodDatabaseViewProps> = ({
       {/* Admin Login Modal */}
       <AdminLoginModal
         isOpen={isAdminModalOpen}
-        onClose={() => setIsAdminModalOpen(false)}
+        onClose={() => setInternalAdminModalOpen(false)}
         onSuccess={() => setIsAdmin(true)}
       />
 

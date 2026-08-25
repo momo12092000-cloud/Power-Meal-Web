@@ -136,14 +136,14 @@ export default function App() {
   }, [currentUser.id, loadUserData]);
 
   // Load Central Food Database
-  const loadCentralFoods = useCallback(async () => {
-    try {
-      const items = await FoodRepositoryService.getFoods();
-      setFoodsList(items);
-    } catch (e) {
-      console.warn('Failed to load foods:', e);
-    }
-  }, []);
+ const loadCentralFoods = useCallback(async () => {
+  try {
+    const items = await FoodRepositoryService.getFoods(currentUser.id);
+    setFoodsList(items);
+  } catch (e) {
+    console.warn('Failed to load foods:', e);
+  }
+}, [currentUser.id]);
 
   // Load Central Sports Activities Database
   const loadCentralActivities = useCallback(async () => {
@@ -411,6 +411,7 @@ export default function App() {
                 isAdmin={isAdmin}
                 setIsAdmin={setIsAdmin}
                 onOpenAdminModal={() => setShowAdminModal(true)}
+                userId={currentUser.id}
               />
             ) : (
               <SportsActivityDatabaseView

@@ -133,22 +133,41 @@ export class AuthService {
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password: pass,
-      });
+  email,
+  password: pass,
+});
 
+console.log('SUPABASE SIGN IN DEBUG:', {
+  hasSession: !!data.session,
+  hasUser: !!data.user,
+  userId: data.user?.id,
+  error: error?.message,
+});
+
+if (error) return { error: error.message };
       if (error) return { error: error.message };
 
-      if (data.user) {
-        const user: UserSession = {
-          id: data.user.id,
-          email: data.user.email,
-          isAnonymous: false,
-          createdAt: new Date().toISOString(),
-        };
-        this.setCurrentUser(user);
-        return { user };
-      }
+      if (data.user && data.session) {
+  const user: UserSession = {
+    id: data.user.id,
+    email: data.user.email,
+    isAnonymous: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  this.setCurrentUser(user);
+  return { user };
+}
+
+if (data.user && !data.session) {
+  return {
+    error: 'تم إنشاء الحساب. افتح بريدك الإلكتروني وأكد الحساب أولًا، ثم سجّل الدخول.',
+  };
+}
+
+return {
+  error: 'لم يتم إنشاء الحساب، يرجى إعادة المحاولة.',
+};
       return { error: 'فشل تسجيل الدخول' };
     } catch (e: any) {
       return { error: e.message || 'خطأ في تسجيل الدخول' };

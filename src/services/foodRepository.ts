@@ -210,10 +210,10 @@ function mapFoodItemToSupabasePayload(food: Partial<FoodItem>, isOfficial: boole
     name_ar: food.nameAr?.trim() || '',
     name_en: food.nameEn?.trim() || '',
     category: food.category || 'other',
-    category_id: food.category || 'other',
+   
     description: food.description || '',
     reference_amount_grams: servingSize,
-    serving_size: servingSize,
+   
     serving_unit: food.servingUnit || 'جرام',
     calories_per_gram: food.caloriesPerGram || calTotal / servingSize,
     protein_per_gram: food.proteinPerGram || 0,
@@ -222,50 +222,77 @@ function mapFoodItemToSupabasePayload(food: Partial<FoodItem>, isOfficial: boole
     fiber_per_gram: food.fiberPerGram || 0,
     sugar_per_gram: food.sugarPerGram || 0,
     sodium_per_gram: food.sodiumPerGram || 0,
-    calories: Math.round(calTotal * 10) / 10,
-    protein: Math.round(pTotal * 10) / 10,
-    carbohydrates: Math.round(cTotal * 10) / 10,
-    fat: Math.round(fTotal * 10) / 10,
-    fiber: food.fiberPerGram !== undefined ? Math.round(food.fiberPerGram * servingSize * 10) / 10 : 0,
-    sugar: food.sugarPerGram !== undefined ? Math.round(food.sugarPerGram * servingSize * 10) / 10 : 0,
-    sodium: food.sodiumPerGram !== undefined ? Math.round(food.sodiumPerGram * servingSize * 10) / 10 : 0,
+    
     is_official: isOfficial,
     is_active: food.isActive !== undefined ? food.isActive : true,
     is_verified: food.isVerified !== undefined ? food.isVerified : true,
-    ...(userId ? { created_by: userId, user_id: userId } : {}),
+    ...(userId ? { created_by: userId } : {}),
   };
 }
 
 export class FoodRepositoryService {
   // Fetch foods with option for live Supabase synchronization
-  static async getFoods(): Promise<FoodItem[]> {
-    const favorites = getFavoriteIds();
+ static async getFoods(userId?: string): Promise<FoodItem[]> {
+  const favorites = getFavoriteIds();
 
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase
-          .from('foods')
-          .select('*')
-          .order('name_ar', { ascending: true });
+  // الأطعمة المحفوظة محليًا
+  const localFoods = initializeLocalStorage();
 
-        if (!error && data && data.length > 0) {
-          const items = data.map((row) => mapSupabaseRowToFoodItem(row, favorites));
-          // Cache remotely fetched items locally
-          localStorage.setItem(LOCAL_FOODS_STORAGE_KEY, JSON.stringify(items));
-          return items;
-        }
-      } catch (e) {
-        console.warn('Supabase fetch failed, falling back to local storage:', e);
+  // أطعمة المستخدم الخاصة فقط
+  const localCustomFoods = localFoods.filter(
+    (food) =>
+      food.isOfficial === false &&
+      !!userId &&
+      food.createdBy === userId
+  );
+
+  // الأطعمة الرسمية من Supabase
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('foods')
+        .select('*')
+        .eq('is_official', true)
+        .order('name_ar', { ascending: true });
+
+      if (!error && data) {
+        const officialFoods = data.map((row) =>
+          mapSupabaseRowToFoodItem(row, favorites)
+        );
+
+        // الرسمي + أطعمة المستخدم الخاصة
+        return [...officialFoods, ...localCustomFoods].map((food) => ({
+          ...food,
+          isFavorite: favorites.includes(food.id),
+        }));
       }
-    }
 
-    // Local Storage Fallback
-    const localFoods = initializeLocalStorage();
-    return localFoods.map((f) => ({
-      ...f,
-      isFavorite: favorites.includes(f.id),
-    }));
+      if (error) {
+        console.warn(
+          'Supabase fetch failed, using local foods:',
+          error.message
+        );
+      }
+    } catch (e) {
+      console.warn(
+        'Supabase fetch error, using local foods:',
+        e
+      );
+    }
   }
+
+  // في حالة عدم توفر Supabase
+  return localFoods
+    .filter(
+      (food) =>
+        food.isOfficial === true ||
+        (!!userId && food.createdBy === userId)
+    )
+    .map((food) => ({
+      ...food,
+      isFavorite: favorites.includes(food.id),
+    }));
+}
 
   // Check duplicate food before creating
   static async checkDuplicate(
@@ -317,7 +344,7 @@ export class FoodRepositoryService {
 
     let createdItem: FoodItem;
 
-    if (isSupabaseConfigured && supabase) {
+    if (effectiveIsOfficial && isSupabaseConfigured && supabase) {
       try {
         const payload = mapFoodItemToSupabasePayload(sanitizedData, effectiveIsOfficial, effectiveCreatedBy);
         const { data, error } = await supabase
@@ -366,87 +393,176 @@ export class FoodRepositoryService {
   }
 
   // Update existing food item
-  static async updateFood(id: string, updates: Partial<FoodItem>): Promise<FoodItem> {
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const payload: any = {};
-        if (updates.nameAr) payload.name_ar = updates.nameAr;
-        if (updates.nameEn !== undefined) payload.name_en = updates.nameEn;
-        if (updates.category) payload.category_id = updates.category;
-        if (updates.description !== undefined) payload.description = updates.description;
-        if (updates.referenceAmountGrams) payload.serving_size = updates.referenceAmountGrams;
-        if (updates.servingUnit) payload.serving_unit = updates.servingUnit;
-        if (updates.isActive !== undefined) payload.is_active = updates.isActive;
-        if (updates.isOfficial !== undefined) payload.is_official = updates.isOfficial;
+static async updateFood(
+  id: string,
+  updates: Partial<FoodItem>
+): Promise<FoodItem> {
+  const currentLocal = initializeLocalStorage();
+  const existingFood = currentLocal.find((item) => item.id === id);
 
-        const serving = updates.referenceAmountGrams || 100;
-        if (updates.proteinPerGram !== undefined) payload.protein = updates.proteinPerGram * serving;
-        if (updates.carbPerGram !== undefined) payload.carbohydrates = updates.carbPerGram * serving;
-        if (updates.fatPerGram !== undefined) payload.fat = updates.fatPerGram * serving;
-        if (updates.caloriesPerGram !== undefined) payload.calories = updates.caloriesPerGram * serving;
-        if (updates.fiberPerGram !== undefined) payload.fiber = updates.fiberPerGram * serving;
-        if (updates.sugarPerGram !== undefined) payload.sugar = updates.sugarPerGram * serving;
-        if (updates.sodiumPerGram !== undefined) payload.sodium = updates.sodiumPerGram * serving;
+  // الطعام الخاص بالمستخدم: تعديل محلي فقط
+  if (existingFood && existingFood.isOfficial === false) {
+    const updatedItem: FoodItem = {
+      ...existingFood,
+      ...updates,
+      id: existingFood.id,
+      isOfficial: false,
+      createdBy: existingFood.createdBy,
+      updatedAt: new Date().toISOString(),
+    };
 
-        const { data, error } = await supabase
-          .from('foods')
-          .update(payload)
-          .eq('id', id)
-          .select()
-          .single();
+    const nextLocal = currentLocal.map((item) =>
+      item.id === id ? updatedItem : item
+    );
 
-        if (!error && data) {
-          const updated = mapSupabaseRowToFoodItem(data, getFavoriteIds());
-          const currentLocal = initializeLocalStorage();
-          const nextLocal = currentLocal.map((item) => (item.id === id ? updated : item));
-          localStorage.setItem(LOCAL_FOODS_STORAGE_KEY, JSON.stringify(nextLocal));
-          return updated;
-        }
-      } catch (e) {
-        console.warn('Supabase update error, falling back to local:', e);
-      }
-    }
+    localStorage.setItem(
+      LOCAL_FOODS_STORAGE_KEY,
+      JSON.stringify(nextLocal)
+    );
 
-    // Local Storage Update
-    const currentLocal = initializeLocalStorage();
-    let updatedItem: FoodItem | null = null;
-    const nextLocal = currentLocal.map((item) => {
-      if (item.id === id) {
-        updatedItem = {
-          ...item,
-          ...updates,
-          updatedAt: new Date().toISOString(),
-        };
-        return updatedItem;
-      }
-      return item;
-    });
-
-    localStorage.setItem(LOCAL_FOODS_STORAGE_KEY, JSON.stringify(nextLocal));
-    return updatedItem || (updates as FoodItem);
+    return updatedItem;
   }
+
+  // الطعام الرسمي: التعديل السحابي فقط
+  if (existingFood?.isOfficial && isSupabaseConfigured && supabase) {
+    try {
+      const payload: Record<string, any> = {};
+
+      if (updates.nameAr !== undefined) {
+        payload.name_ar = updates.nameAr;
+      }
+
+      if (updates.nameEn !== undefined) {
+        payload.name_en = updates.nameEn;
+      }
+
+      if (updates.category !== undefined) {
+        payload.category = updates.category;
+      }
+
+      if (updates.description !== undefined) {
+        payload.description = updates.description;
+      }
+
+      if (updates.referenceAmountGrams !== undefined) {
+        payload.reference_amount_grams = updates.referenceAmountGrams;
+      }
+
+      if (updates.servingUnit !== undefined) {
+        payload.serving_unit = updates.servingUnit;
+      }
+
+      if (updates.caloriesPerGram !== undefined) {
+        payload.calories_per_gram = updates.caloriesPerGram;
+      }
+
+      if (updates.proteinPerGram !== undefined) {
+        payload.protein_per_gram = updates.proteinPerGram;
+      }
+
+      if (updates.carbPerGram !== undefined) {
+        payload.carb_per_gram = updates.carbPerGram;
+      }
+
+      if (updates.fatPerGram !== undefined) {
+        payload.fat_per_gram = updates.fatPerGram;
+      }
+
+      if (updates.fiberPerGram !== undefined) {
+        payload.fiber_per_gram = updates.fiberPerGram;
+      }
+
+      if (updates.sugarPerGram !== undefined) {
+        payload.sugar_per_gram = updates.sugarPerGram;
+      }
+
+      if (updates.sodiumPerGram !== undefined) {
+        payload.sodium_per_gram = updates.sodiumPerGram;
+      }
+
+      if (updates.isActive !== undefined) {
+        payload.is_active = updates.isActive;
+      }
+
+      const { data, error } = await supabase
+        .from('foods')
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (!error && data) {
+        const updated = mapSupabaseRowToFoodItem(
+          data,
+          getFavoriteIds()
+        );
+
+        const nextLocal = currentLocal.map((item) =>
+          item.id === id ? updated : item
+        );
+
+        localStorage.setItem(
+          LOCAL_FOODS_STORAGE_KEY,
+          JSON.stringify(nextLocal)
+        );
+
+        return updated;
+      }
+
+      if (error) {
+        console.warn('Supabase update error:', error.message);
+      }
+    } catch (e) {
+      console.warn('Supabase update exception:', e);
+    }
+  }
+
+  // Fallback: local update
+  const updatedItem: FoodItem = {
+    ...(existingFood || ({} as FoodItem)),
+    ...updates,
+    id,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const nextLocal = currentLocal.map((item) =>
+    item.id === id ? updatedItem : item
+  );
+
+  localStorage.setItem(
+    LOCAL_FOODS_STORAGE_KEY,
+    JSON.stringify(nextLocal)
+  );
+
+  return updatedItem;
+}
 
   // Toggle Active/Disabled status
   static async toggleActiveStatus(id: string, isActive: boolean): Promise<void> {
     await this.updateFood(id, { isActive });
   }
 
-  // Delete food item
-  static async deleteFood(id: string): Promise<boolean> {
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { error } = await supabase.from('foods').delete().eq('id', id);
-        if (error) console.warn('Supabase delete error:', error);
-      } catch (e) {
-        console.warn('Supabase delete exception:', e);
-      }
-    }
+  // Delete user custom food locally
+static async deleteFood(id: string): Promise<boolean> {
+  const currentLocal = initializeLocalStorage();
 
-    const currentLocal = initializeLocalStorage();
-    const updated = currentLocal.filter((item) => item.id !== id);
-    localStorage.setItem(LOCAL_FOODS_STORAGE_KEY, JSON.stringify(updated));
-    return true;
+  const food = currentLocal.find((item) => item.id === id);
+
+  // لا نحذف طعامًا رسميًا من خلال مسار المستخدم العادي
+  if (food?.isOfficial) {
+    console.warn('Official foods cannot be deleted locally.');
+    return false;
   }
+
+  const updated = currentLocal.filter((item) => item.id !== id);
+
+  localStorage.setItem(
+    LOCAL_FOODS_STORAGE_KEY,
+    JSON.stringify(updated)
+  );
+
+  return true;
+}
 
   // Toggle favorite ID
   static toggleFavorite(foodId: string, isFav?: boolean): string[] {
