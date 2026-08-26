@@ -14,7 +14,8 @@ import { AuthService, UserSession } from './services/authService';
 import { SyncEngineService } from './services/syncEngine';
 import { UserRepositoryService } from './services/userRepository';
 import { Analytics } from '@vercel/analytics/react';
-
+import { PrivacyPolicyView } from './components/PrivacyPolicyView';
+import { TermsOfServiceView } from './components/TermsOfServiceView';
 // Components
 import { Header } from './components/Header';
 import { NetworkSyncBar } from './components/NetworkSyncBar';
@@ -33,6 +34,8 @@ import { BottomNav, NavTab } from './components/BottomNav';
 import { AddFoodModal } from './components/AddFoodModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { Database, Dumbbell } from 'lucide-react';
+import { AboutView } from './components/AboutView';
+import { ContactView } from './components/ContactView';
 
 const DEFAULT_PROFILE: UserProfile = {
   name: '',
@@ -309,7 +312,21 @@ export default function App() {
     await loadCentralFoods();
     await loadCentralActivities();
   };
+// Render legal pages
+if (window.location.pathname === '/privacy-policy') {
+  return <PrivacyPolicyView />;
+}
 
+if (window.location.pathname === '/terms') {
+  return <TermsOfServiceView />;
+}
+
+if (window.location.pathname === '/about') {
+  return <AboutView />;
+}
+if (window.location.pathname === '/contact') {
+  return <ContactView />;
+}
   // Render splash or onboarding first if active
   if (showSplash) {
     return <Splash onFinish={handleFinishSplash} />;
@@ -446,6 +463,58 @@ export default function App() {
           />
         )}
       </main>
+      
+{/* Footer */}
+<footer className="max-w-md mx-auto px-4 pb-28 pt-4 text-center">
+  <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+    <div className="text-sm font-black text-[#0B132B]">
+      Power Meal
+    </div>
+
+    <p className="text-[11px] text-slate-400 mt-1">
+      التغذية والوجبات واللياقة في مكان واحد
+    </p>
+
+    <div className="flex items-center justify-center gap-3 mt-3 text-[11px]">
+      <a
+  href="/privacy-policy"
+  className="text-[#16A085] hover:underline font-bold"
+>
+  سياسة الخصوصية
+</a>
+
+<span className="text-slate-300">|</span>
+
+<a
+  href="/terms"
+  className="text-[#16A085] hover:underline font-bold"
+>
+  الشروط والأحكام
+</a>
+<span className="text-slate-300">|</span>
+
+<a
+  href="/about"
+  className="text-[#16A085] hover:underline font-bold"
+>
+  عن Power Meal
+</a>
+
+<span className="text-slate-300">|</span>
+
+<a
+  href="/contact"
+  className="text-slate-500 hover:text-[#16A085] font-bold"
+>
+  تواصل معنا
+</a>
+    </div>
+
+    <div className="text-[10px] text-slate-400 mt-3">
+      © 2026 Power Meal
+    </div>
+  </div>
+</footer>
 
       {/* Bottom Navigation */}
       <BottomNav

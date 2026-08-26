@@ -400,6 +400,68 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </p>
         </div>
       </div>
+      {/* About Power Meal - SEO / Visitor Info */}
+<div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+  <div>
+    <h2 className="text-base font-black text-[#0B132B]">
+      ما هو Power Meal؟
+    </h2>
+
+    <p className="text-xs text-slate-600 leading-7 mt-2">
+      Power Meal هو أداة تساعدك على تنظيم التغذية اليومية ومتابعة
+      السعرات والماكروز والوجبات والمياه والنشاط الرياضي في مكان واحد.
+    </p>
+  </div>
+
+  <div className="grid grid-cols-2 gap-2">
+    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+      <div className="text-lg mb-1">🍽️</div>
+      <div className="text-xs font-black text-slate-800">
+        تخطيط الوجبات
+      </div>
+      <p className="text-[10px] text-slate-500 mt-1 leading-5">
+        نظم وجباتك وتابع ما تناولته خلال اليوم.
+      </p>
+    </div>
+
+    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+      <div className="text-lg mb-1">🔥</div>
+      <div className="text-xs font-black text-slate-800">
+        حساب السعرات
+      </div>
+      <p className="text-[10px] text-slate-500 mt-1 leading-5">
+        تابع السعرات والقيم الغذائية اليومية.
+      </p>
+    </div>
+
+    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+      <div className="text-lg mb-1">💧</div>
+      <div className="text-xs font-black text-slate-800">
+        متابعة المياه
+      </div>
+      <p className="text-[10px] text-slate-500 mt-1 leading-5">
+        سجل استهلاكك اليومي من المياه بسهولة.
+      </p>
+    </div>
+
+    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-100">
+      <div className="text-lg mb-1">📈</div>
+      <div className="text-xs font-black text-slate-800">
+        متابعة التقدم
+      </div>
+      <p className="text-[10px] text-slate-500 mt-1 leading-5">
+        راقب الوزن والتقدم مع مرور الوقت.
+      </p>
+    </div>
+  </div>
+
+  <div className="pt-2 border-t border-slate-100">
+    <p className="text-[10px] text-slate-400 leading-6">
+      Power Meal أداة للمساعدة في التتبع والتنظيم والحساب، ولا يُعد
+      بديلًا عن الطبيب أو أخصائي التغذية أو مقدم الرعاية الصحية المؤهل.
+    </p>
+  </div>
+</div>
     </div>
   );
 };
