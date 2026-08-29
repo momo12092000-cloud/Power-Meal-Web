@@ -312,6 +312,55 @@ export default function App() {
     await loadCentralFoods();
     await loadCentralActivities();
   };
+  // SEO metadata for each page
+useEffect(() => {
+  const path = window.location.pathname;
+
+  const seoData: Record<
+    string,
+    { title: string; description: string }
+  > = {
+    '/privacy-policy': {
+      title: 'سياسة الخصوصية | Power Meal',
+      description:
+        'تعرف على كيفية تعامل Power Meal مع بيانات المستخدمين والخصوصية والتخزين المحلي والمزامنة والإعلانات.',
+    },
+    '/terms': {
+      title: 'الشروط والأحكام | Power Meal',
+      description:
+        'اطلع على شروط وأحكام استخدام موقع وتطبيق Power Meal ومعلومات الاستخدام والمسؤولية والبيانات.',
+    },
+    '/about': {
+      title: 'عن Power Meal | حساب السعرات وتنظيم الوجبات',
+      description:
+        'تعرف على Power Meal وأدواته لمتابعة السعرات والماكروز والوجبات والمياه والنشاط الرياضي.',
+    },
+    '/contact': {
+      title: 'تواصل معنا | Power Meal',
+      description:
+        'تواصل مع فريق Power Meal للدعم الفني والاستفسارات والخصوصية والاقتراحات والتعاون.',
+    },
+  };
+
+  const currentSeo = seoData[path];
+
+  if (!currentSeo) return;
+
+  document.title = currentSeo.title;
+
+  let descriptionMeta = document.querySelector(
+    'meta[name="description"]'
+  ) as HTMLMetaElement | null;
+
+  if (!descriptionMeta) {
+    descriptionMeta = document.createElement('meta');
+    descriptionMeta.name = 'description';
+    document.head.appendChild(descriptionMeta);
+  }
+
+  descriptionMeta.content = currentSeo.description;
+}, []);
+
 // Render legal pages
 if (window.location.pathname === '/privacy-policy') {
   return <PrivacyPolicyView />;
