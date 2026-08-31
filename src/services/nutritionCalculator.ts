@@ -91,15 +91,19 @@ const isActivityCutting =
   activityNameAr === 'التنشيف';
 
   // Male reference fat = 18%
-  // Female reference fat = 23%
-  const baseFatPercentage = gender === 'female' ? 23 : 18;
+// Female reference fat = 23%
+const baseFatPercentage = gender === 'female' ? 23 : 18;
 
-  // Activity "تنشيف":
-  // LBM = Weight - (Weight × Full Body Fat%)
-  //
-  // Any other activity:
-  // LBM = Weight - (Weight × (Fat% - ReferenceFat%))
-  const lbmKg = isActivityCutting
+// NEW RULE:
+// Male with body fat <= 18%  -> LBM = body weight
+// Female with body fat <= 23% -> LBM = body weight
+const isAtOrBelowReferenceFat =
+  (gender === 'male' && bodyFatPercentage <= 18) ||
+  (gender === 'female' && bodyFatPercentage <= 23);
+
+const lbmKg = isAtOrBelowReferenceFat
+  ? weightKg
+  : isActivityCutting
     ? Math.max(
         10,
         weightKg - (weightKg * (bodyFatPercentage / 100))
