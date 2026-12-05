@@ -43,7 +43,7 @@ const DEFAULT_PROFILE: UserProfile = {
   weightKg: 0,
   bodyFatPercentage: 0,
   activityId: '',
-  goalMode: 'cutting',
+  goalMode: 'deficit',
   goalAdjustment: -500,
   isOnboarded: false,
 };
